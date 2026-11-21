@@ -4,8 +4,10 @@
 //! WAVs: `bun tools/spectrogram.ts in.wav out.png [title] [maxFreq] [windowMs]`.
 
 mod calibrate;
+mod chunked;
 mod compare;
 mod diagnose;
+mod irola;
 mod js;
 mod render;
 mod wav;
@@ -118,6 +120,9 @@ fn run(args: Vec<String>) -> Result<(), String> {
         }
         ["compare", "csd", ..] => compare::csd(&ctx, &args[2..]),
         ["compare", "tsp", ..] => compare::tsp::run(&ctx, &args[2..]),
+        ["irola", ..] => irola::run(&ctx, &args[1..]),
+        ["rates", ..] => chunked::rates(&ctx, &args[1..]),
+        ["chunked", ..] => chunked::run(&ctx, &args[1..]),
         ["diagnose", ..] => diagnose::run(&ctx, &args[1..]),
         ["syllables", text] => {
             let lang = match args.get(2).map(String::as_str) {

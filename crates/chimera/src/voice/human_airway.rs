@@ -204,6 +204,11 @@ impl HumanAirway {
         }
     }
 
+    /// Experiment: the turbulence sources registered at the last control step.
+    pub fn noise_specs(&self) -> &[NoiseSpec] {
+        &self.noise_list
+    }
+
     /// Internal branch index helpers
     #[inline]
     pub fn branch_of(&self, t: Tube, i: isize) -> usize {

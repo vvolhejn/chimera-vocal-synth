@@ -426,7 +426,7 @@ impl AirwayNetwork {
             rad_prev_total: 0.0,
             noise: Vec::with_capacity(16),
             noise_next: Vec::with_capacity(16),
-            rng: Rng::new(12345),
+            rng: Rng::new(12345 ^ crate::util_seed()),
             pending_fixed: Vec::new(),
             closed_area: 2e-4,
             min_node_area: 0.02,

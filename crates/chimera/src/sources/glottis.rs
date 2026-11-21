@@ -118,8 +118,8 @@ impl ParametricGlottis {
             cycle_index: 0,
             chaos_x: 0.37,
             vib_phase: 0.0,
-            rng: Rng::new(777),
-            drift: Drift::new(fs / 32.0, 0.3, 4242),
+            rng: Rng::new(777 ^ crate::util_seed()),
+            drift: Drift::new(fs / 32.0, 0.3, 4242 ^ crate::util_seed()),
             drift_value: 0.0,
             drift_counter: 0,
             pitch_factor: 1.0,
@@ -226,6 +226,14 @@ impl ParametricGlottis {
         let a = js_max(0.0, vib + statics);
         self.area = a;
         a
+    }
+
+    /// Experiment: forget the acoustic smoothers (transglottal pressure, voicing) but keep the
+    /// pitch phase and the control smoothers, as a chunk started from rest would.
+    pub fn reset_acoustics(&mut self) {
+        self.voicing_sm = 0.0;
+        self.voicing = 0.0;
+        self.dp_sm = 0.0;
     }
 
     pub fn cycle_phase(&self) -> f64 {
