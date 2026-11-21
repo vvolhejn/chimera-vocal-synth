@@ -7,6 +7,7 @@ mod calibrate;
 mod chunked;
 mod compare;
 mod diagnose;
+mod dump;
 mod irola;
 mod js;
 mod render;
@@ -125,6 +126,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
         ["irola", ..] => irola::run(&ctx, &args[1..]),
         ["rates", ..] => chunked::rates(&ctx, &args[1..]),
         ["chunked", ..] => chunked::run(&ctx, &args[1..]),
+        ["dump", ..] => dump::run(&ctx, &args[1..]),
         ["diagnose", ..] => diagnose::run(&ctx, &args[1..]),
         ["syllables", text] => {
             let lang = match args.get(2).map(String::as_str) {

@@ -58,6 +58,10 @@ impl Decimator {
         Decimator { factor, h, buf: vec![0.0; taps * 2], pos: 0, count: 0, value: 0.0 }
     }
 
+    pub fn taps(&self) -> &[f64] {
+        &self.h
+    }
+
     /// Push one input sample; returns true when an output sample is ready in `value`.
     #[inline]
     pub fn push(&mut self, x: f64) -> bool {

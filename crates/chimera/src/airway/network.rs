@@ -1275,3 +1275,106 @@ impl AirwayNetwork {
         self.rad_prev_total = 0.0;
     }
 }
+
+/// Experiment (Torch port): the network's whole state and constants, for a reference trace.
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct NetDump {
+    pub fs: f64,
+    pub n_nodes: usize,
+    pub n_branches: usize,
+    pub b_a: Vec<usize>,
+    pub b_b: Vec<usize>,
+    pub b_kind: Vec<u8>,
+    pub port_len: Vec<f64>,
+    pub port_kin: Vec<f64>,
+    pub port_kex: Vec<f64>,
+    pub port_slit: Vec<f64>,
+    pub port_half: Vec<bool>,
+    pub port_extra_r: Vec<f64>,
+    pub fixed: Vec<bool>,
+    pub has_wall: Vec<bool>,
+    pub wall_m: Vec<f64>,
+    pub wall_r: Vec<f64>,
+    pub wall_k: Vec<f64>,
+    pub wall_perim: Vec<f64>,
+    pub wall_rad: Vec<f64>,
+    pub visc_f: Vec<f64>,
+    pub rad_nodes: Vec<usize>,
+    pub is_junction: Vec<bool>,
+    pub nbr_start: Vec<usize>,
+    pub nbr_list: Vec<usize>,
+    pub closed_area: f64,
+    pub min_node_area: f64,
+    pub squeeze_area: f64,
+    pub vol_lp_coef: f64,
+    pub viscous_omega: f64,
+    pub viscous_scale: f64,
+    pub noise_scale: f64,
+    pub area: Vec<f64>,
+    pub amin: Vec<f64>,
+    pub dx: Vec<f64>,
+    pub port_area: Vec<f64>,
+    pub area_target: Vec<f64>,
+    pub amin_target: Vec<f64>,
+    pub dx_target: Vec<f64>,
+    pub port_area_target: Vec<f64>,
+    pub noise: Vec<NoiseDump>,
+}
+
+#[derive(Clone, Copy, Debug, serde::Serialize)]
+pub struct NoiseDump {
+    pub src: usize,
+    pub fwd: usize,
+    pub bwd: usize,
+    pub gain: f64,
+    pub lp_coef: f64,
+    pub hp_coef: f64,
+}
+
+impl AirwayNetwork {
+    /// Experiment (Torch port): see [`NetDump`].
+    pub fn dump(&self) -> NetDump {
+        NetDump {
+            fs: self.fs,
+            n_nodes: self.n_nodes,
+            n_branches: self.n_branches,
+            b_a: self.b_a.clone(),
+            b_b: self.b_b.clone(),
+            b_kind: self.b_kind.clone(),
+            port_len: self.port_len.clone(),
+            port_kin: self.port_kin.clone(),
+            port_kex: self.port_kex.clone(),
+            port_slit: self.port_slit.clone(),
+            port_half: self.port_half.clone(),
+            port_extra_r: self.port_extra_r.clone(),
+            fixed: self.fixed.clone(),
+            has_wall: self.has_wall.clone(),
+            wall_m: self.wall_m.clone(),
+            wall_r: self.wall_r.clone(),
+            wall_k: self.wall_k.clone(),
+            wall_perim: self.wall_perim.clone(),
+            wall_rad: self.wall_rad.clone(),
+            visc_f: self.visc_f.clone(),
+            rad_nodes: self.rad_nodes.clone(),
+            is_junction: self.is_junction.clone(),
+            nbr_start: self.nbr_start.clone(),
+            nbr_list: self.nbr_list.clone(),
+            closed_area: self.closed_area,
+            min_node_area: self.min_node_area,
+            squeeze_area: self.squeeze_area,
+            vol_lp_coef: self.vol_lp_coef,
+            viscous_omega: self.viscous_omega,
+            viscous_scale: self.viscous_scale,
+            noise_scale: self.noise_scale,
+            area: self.area.clone(),
+            amin: self.amin.clone(),
+            dx: self.dx.clone(),
+            port_area: self.port_area.clone(),
+            area_target: self.area_target.clone(),
+            amin_target: self.amin_target.clone(),
+            dx_target: self.dx_target.clone(),
+            port_area_target: self.port_area_target.clone(),
+            noise: self.noise.iter().map(|s| NoiseDump { src: s.src, fwd: s.fwd, bwd: s.bwd, gain: s.gain, lp_coef: s.lp_coef, hp_coef: s.hp_coef }).collect(),
+        }
+    }
+}
