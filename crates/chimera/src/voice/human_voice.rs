@@ -256,6 +256,8 @@ pub struct HumanVoice {
     pub bend: f64,
     /// experiment: the output limiter can be bypassed
     pub limiter: bool,
+    /// experiment (Torch port): per internal sample, (glottal area, network output, glottal flow)
+    pub trace: Option<Vec<[f64; 3]>>,
 }
 
 /// How many times the airway is oversampled at this output rate: the smallest factor that puts
@@ -322,6 +324,7 @@ impl HumanVoice {
             max_penetration: 0.1,
             bend: 1.0,
             limiter: true,
+            trace: None,
         };
         let x = v.artic.x;
         v.airway.apply(&x, 0.0);
@@ -342,6 +345,12 @@ impl HumanVoice {
     }
 
     /// Experiment: the lung pressure applied this sample (dyn/cm²).
+    /// Experiment (Torch port): the lung pressure the current block ramps to, the gain, the DC
+    /// blocker's coefficient, the decimator's taps and the internal samples per control step.
+    pub fn port_constants(&self) -> (f64, f64, f64, Vec<f64>, usize) {
+        (self.p_lung, self.output_gain, self.dc_coef, self.dec.taps().to_vec(), self.ctrl_every)
+    }
+
     pub fn lung_pressure(&self) -> f64 {
         self.p_lung_now
     }
@@ -461,6 +470,9 @@ impl HumanVoice {
                 let a = self.glottis.next(net.p[sub_node] - net.p[supra]);
                 net.set_port_area(gp, a);
                 let y = net.step();
+                if let Some(tr) = &mut self.trace {
+                    tr.push([a, y, net.u[gp]]);
+                }
                 if self.dec.push(y) {
                     // output sample
                     let mut v = self.dec.value * self.output_gain;
