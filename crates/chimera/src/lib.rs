@@ -59,3 +59,10 @@ pub fn init() {
     phonetics::ipa::init();
     creatures::init();
 }
+
+/// Experiment: XORed into the engine's random seeds (`CHIMERA_SEED`), to measure how far two
+/// renders differ by chance alone. 0 (unset) leaves them as they are.
+#[doc(hidden)]
+pub fn util_seed() -> u32 {
+    std::env::var("CHIMERA_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(0)
+}

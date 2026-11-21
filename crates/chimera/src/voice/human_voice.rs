@@ -264,6 +264,8 @@ pub struct HumanVoice {
     /// optional pitch-bend glide time constant override (s); `None` uses [`SCORE_GLIDE`] while a
     /// score controls pitch and `source.glide` otherwise
     pub bend_glide: Option<f64>,
+    /// experiment: the output limiter can be bypassed
+    pub limiter: bool,
 }
 
 /// How many times the airway is oversampled at this output rate: the smallest factor that puts
@@ -332,6 +334,7 @@ impl HumanVoice {
             bend_sm: 1.0,
             score_glide: SCORE_GLIDE,
             bend_glide: None,
+            limiter: true,
         };
         let x = v.artic.x;
         v.airway.apply(&x, 0.0);
@@ -349,6 +352,22 @@ impl HumanVoice {
         };
         v.apply_source();
         v
+    }
+
+    /// Experiment: the lung pressure applied this sample (dyn/cm²).
+    pub fn lung_pressure(&self) -> f64 {
+        self.p_lung_now
+    }
+
+    /// Experiment: zero the airway's acoustic state (pressures, flows, walls, radiation), the
+    /// glottis's pressure and voicing smoothers, the lung port's flow and the DC blocker. Keeps
+    /// the articulators, geometry, score, pitch phase and noise generators.
+    pub fn reset_acoustics(&mut self) {
+        self.airway.net.reset();
+        self.glottis.reset_acoustics();
+        self.lung_flow = 0.0;
+        self.dc_x = 0.0;
+        self.dc_y = 0.0;
     }
 
     /// The defaults the browser uses: male body, oversampled by [`oversample_for`].
@@ -483,11 +502,11 @@ impl HumanVoice {
                     } else {
                         self.lim_env *= self.lim_release;
                     }
-                    if self.lim_env > 0.75 {
+                    if self.limiter && self.lim_env > 0.75 {
                         v *= 0.75 / self.lim_env;
                     }
                     let al = v.abs();
-                    if al > 0.85 {
+                    if self.limiter && al > 0.85 {
                         v = js_sign(v) * (0.85 + 0.15 * tanh((al - 0.85) / 0.15));
                     }
                     *o = v as f32;
