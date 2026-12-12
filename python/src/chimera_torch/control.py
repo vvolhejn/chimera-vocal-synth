@@ -307,9 +307,8 @@ class AirwayControl:
         src_i = torch.clamp(min_i, max=n_tot - 2)
         fwd_i = torch.clamp(min_i + off, max=n_tot - 2)
         bwd_i = torch.clamp(min_i - off, min=0)
-        # the junction between the tubes (the oral tube's first node) is no branch: the Rust
-        # registers no constriction source (nor teeth source) when one of its ends lands there
-        no_junction = (src_i != n_ph) & (fwd_i != n_ph) & (bwd_i != n_ph)
+        # global index n_ph is the oral tube's first section, a branch like any other (upstream
+        # #143; before it the Rust dropped a source with an end there)
         src, fwd, bwd = to_branch(src_i), to_branch(fwd_i), to_branch(bwd_i)
         con_gain = NOISE_GAIN["constriction"] * w_area
         s_min = torch.where(
@@ -335,8 +334,8 @@ class AirwayControl:
         top = TEETH_STROUHAL * (v_jet * d_jet / (eddy * eddy))
         spread = torch.sqrt(TEETH_LEVEL_HZ / torch.clamp(top, min=TEETH_HIGHPASS_HZ))
         teeth_gain = NOISE_GAIN["teeth"] * wt * spread
-        con_on = (w_area > 0) & no_junction
-        teeth_on = con_on & (wt > 1e-3) & (teeth_i != n_ph)
+        con_on = w_area > 0
+        teeth_on = con_on & (wt > 1e-3)
         if exact:
             # the Rust's list: a source only where it is on, in order (active slots are a prefix)
             con_act, teeth_act = con_on, teeth_on

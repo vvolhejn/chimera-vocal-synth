@@ -144,11 +144,22 @@ def test_geometry_matches_rust():
     assert torch.isfinite(art.grad).all() and (art.grad.abs().sum(0) > 0).sum() >= 12
 
 
-def test_replay_from_articulators_matches_rust(doc):
-    """The same 200 ms driven by the trace's articulators and source settings only: this port's
-    geometry, slew limits, tube targets, noise placement and glottis mapping make every block."""
+GO_BACK = Path(__file__).parent / "fixtures" / "chimera_go_back_200ms.json.gz"
+
+
+@pytest.mark.parametrize("trace", [TRACE, GO_BACK], ids=["peter", "go_back"])
+def test_replay_from_articulators_matches_rust(trace):
+    """200 ms driven by the trace's articulators and source settings only: this port's
+    geometry, slew limits, tube targets, noise placement and glottis mapping make every block.
+
+    ``go_back`` is the first 200 ms of "Go back." (``chimera dump``, after upstream #143): in 27
+    of its 138 blocks (/g/'s release, /b/'s approach) a frication source reaches the oral tube's
+    first section, which the Rust before #143 mapped to no branch and so dropped."""
     from chimera_torch.control import replay_articulated
     from chimera_torch.glottis import PARAM_FIELDS
+
+    with gzip.open(trace, "rt") as f:
+        doc = json.load(f)
 
     rec = []
     with torch.no_grad():

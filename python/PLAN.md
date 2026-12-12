@@ -24,9 +24,10 @@ Rust experiment `chimera chunked`, branch `experiment/chunked-ola`, did).
   - Large references live in `python/artifacts/chimera_ref/` (gitignored): `peter.json`,
     `peter_nonoise.json`, `peter_geometry.json`, `peter_geometry_wild.json`. Regenerate with the
     commands above ("Peter picked.", 44100, 2).
-  - The fixtures in `python/tests/fixtures/` and those references come from the Rust *before*
-    the rebase onto upstream `main` (2026-12-12), so they still have the junction skip that
-    #143 removed (see Next steps, 5).
+  - `go_back.json`: "Go back." (44100, 2), the source of the second replay fixture.
+  - Regenerated from upstream `main` f462be2 (2026-12-12): Peter's traces and geometry came out
+    value-for-value identical to the old ones (#143 never fires in that phrase), so its fixtures
+    stand.
 - Run tests: `cd python && uv run pytest tests`.
 
 ## Done, and exact against Rust
@@ -38,16 +39,16 @@ Rust experiment `chimera chunked`, branch `experiment/chunked-ola`, did).
 | `airway.py` | `HumanAirway::new` (topology, index for index) | equal to the dump's |
 | `voice.py` | `HumanVoice::render` minus the limiter; FIR decimator, DC blocker. `render(blocks=list or fn(i, net) -> Block, noise="rust"/"independent")` | same replay |
 | `geometry.py` | `HumanVocalTract::compute` + `resample` (articulators → areas, minima, lengths, teeth/lip position, contacts) | 1232 articulations incl. ±60 % range jitter: ≤1.4e-13; gradients reach ≥12 articulators |
-| `control.py` | `HumanAirway::commit` (slew limits, tube targets with the stretch, velum port), `update_noise` (three slots, the junction skip), `apply_source` + the score's abduction/closure; `replay_articulated` drives the voice from a trace's `artic` and source settings alone | whole phrase, with and without noise: every block's targets, noise sources and glottis parameters ≤3e-13, network output 9e-13, output 5e-8 (the f32 reference) |
+| `control.py` | `HumanAirway::commit` (slew limits, tube targets with the stretch, velum port), `update_noise` (three slots; the oral tube's first section is a branch, as since upstream #143), `apply_source` + the score's abduction/closure; `replay_articulated` drives the voice from a trace's `artic` and source settings alone | whole phrase, with and without noise: every block's targets, noise sources and glottis parameters ≤3e-13, network output 9e-13, output 5e-8 (the f32 reference) |
 | `synth.py` | the samuel API: `chimera(params [B, T, 25], seed, control_rate) -> [B, T·spf]`, `PARAM_NAMES`, `DEFAULT_PARAM_SPEC` / `DEFAULT_FROZEN_VALUES`, `default_params`; the voice's constants and decimator built without a trace | its block renderer from the trace's articulators: constants equal, output 5e-8 on the 200 ms fixture. Through `chimera()` at the block rate (first frame's pose, independent noise): 1.1 % RMS from the Rust |
 
 ## Next steps
 
-1. ~~End-to-end parity from articulators~~: done (`control.replay_articulated`, test on the
-   200 ms fixture). The dump records the glottis port's target after the block (the last glottal
+1. ~~End-to-end parity from articulators~~: done (`control.replay_articulated`, tests on the
+   200 ms Peter and "Go back." fixtures). The dump records the glottis port's target after the block (the last glottal
    area), so comparisons leave that port out. Not checked whether this phrase exercises them:
-   blocks where `enforce_contacts` moved the tongue (the Rust sets the noise list twice there) and
-   the junction skip in `_noise` (written to match the Rust's `to_branch` → −1).
+   blocks where `enforce_contacts` moved the tongue (the Rust sets the noise list twice there) . The junction skip is gone (upstream #143): "Go back." sends frication through the oral
+   tube's first section in 27 of its first 138 blocks, and the replay matches there.
 2. ~~The samuel-style API~~: done (`synth.py`). 17 articulators + `f0`, `pressure`, `abduction`,
    `closure`, `breathiness`, `tension`, `brightness`, `roughness`; frozen by default: ttCurl,
    labiodental, epilarynx, ventricular, lateral, dorsum, roughness. Simulates in float64 and casts
@@ -88,10 +89,7 @@ Rust experiment `chimera chunked`, branch `experiment/chunked-ola`, did).
      Metal's 31 buffer arguments into one kernel. Not tried: CUDA (the realistic target; expect
      launch-bound eager like MPS, so compile + chunking matter most there).
 5. **Next**: a CUDA run (compile, chunked, float32, gradients), then wiring into `model.py` /
-   training (out of this plan's scope until asked). Upstream has moved since the dump branch:
-   jamesondh/chimera-vocal-synth#143 (merged) keeps the frication source for a constriction just
-   past the velum, i.e. it removes the junction skip that `control._noise` copies; regenerate the
-   references from a newer Rust before following it. The noise-rate normalisation (√(96 kHz/fs))
+   training (out of this plan's scope until asked). The noise-rate normalisation (√(96 kHz/fs))
    stays as it is.
 
 ## Not ported (on purpose, for now)
