@@ -116,7 +116,9 @@ def run(device, dtype, compile, chunk_ms, B, grad, seconds):
 
     du.counters.clear()
     t0 = time.perf_counter()
-    once(2)
+    # a chunked render's batch is B x the chunk count, so it warms up at full length: a 2-frame
+    # warmup would leave the timed run to compile for the larger batch
+    once(frames if chunk_ms else 2)
     warm = time.perf_counter() - t0
     t0 = time.perf_counter()
     finite = once(frames)
