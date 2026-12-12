@@ -139,9 +139,6 @@ def render(
         )
 
     sample_fn = _sample_compiled() if compile else _sample
-    # CUDA graphs (reduce-overhead) reuse their output buffers on the next replay: mark each
-    # sample as a new step and copy what this loop keeps past it
-    graphs = compile and os.environ.get("CHIMERA_COMPILE_MODE") == "reduce-overhead"
     p_lung_now = torch.zeros(B, dtype=dt, device=dev)
     lung_flow = torch.zeros(B, dtype=dt, device=dev)
     ys, areas, flows = [], [], []
@@ -201,13 +198,9 @@ def render(
         )
         for i in range(L):
             p_lung_now = p_lung_now + p_lung_step
-            if graphs:
-                torch.compiler.cudagraph_mark_step_begin()
             y, a, lung_flow = sample_fn(
                 net, glo, k, b.glottis, pf[:, pos], white_blk[i], p_lung_now, lung_flow
             )
-            if graphs:
-                y, a, lung_flow = y.clone(), a.clone(), lung_flow.clone()
             ys.append(y)
             if trace:
                 areas.append(a)
