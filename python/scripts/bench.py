@@ -112,6 +112,9 @@ def run(device, dtype, compile, chunk_ms, B, grad, seconds):
 
     if device.startswith("cuda"):
         torch.cuda.reset_peak_memory_stats()
+    import torch._dynamo.utils as du
+
+    du.counters.clear()
     t0 = time.perf_counter()
     once(2)
     warm = time.perf_counter() - t0
@@ -132,6 +135,12 @@ def run(device, dtype, compile, chunk_ms, B, grad, seconds):
         warmup_s=round(warm, 1),
         finite=finite,
     )
+    if compile:  # what torch.compile actually did (0 graphs = it ran eager)
+        row["dynamo"] = dict(
+            graphs=du.counters["stats"].get("unique_graphs", 0),
+            breaks=sum(du.counters["graph_break"].values()),
+            recompile_limit=sum(v for k, v in du.counters["frames"].items() if "limit" in k),
+        )
     if device.startswith("cuda"):
         row["peak_mem_gb"] = round(torch.cuda.max_memory_allocated() / 2**30, 2)
     return row
