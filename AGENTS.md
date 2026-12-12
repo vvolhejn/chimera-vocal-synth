@@ -1,14 +1,33 @@
-# CHIMERA
+# CHIMERA, a fork that learns to speak
 
 A physical-modeling voice synthesizer: a Rust engine (wasm in an AudioWorklet, native for tests
 and the CLI) under a React UI. See the README.
+
+**This is a fork** (vvolhejn/chimera-vocal-synth) of jamesondh/chimera-vocal-synth. The
+upstream synth speaks from text through hand-made gestures; this fork wants to **train a model
+to drive the human voice so that it speaks by imitating recorded audio**: audio in, articulator
+and source trajectories out, CHIMERA renders them, and the loss compares the render with the
+input. That needs gradients through the synth, so `python/` holds a differentiable Torch port of
+the human voice, kept exact against the Rust (`python/PLAN.md`: its status and next steps). The
+same idea already trains a controller for Pink Trombone in samuel (vvolhejn/samuel), and the
+port's `chimera(params [B, T, 25])` has that synth's call shape.
+
+- **Branches.** `main` mirrors upstream `main`. The fork's work lives on `torch-port`, rebased
+  onto upstream `main`: the Rust tools the port is checked with, then the port. Keep its Rust
+  changes small and off by default (a default render stays bit-identical) so the rebase stays
+  easy. Only what fits upstream's Vision & scope goes upstream as a PR.
+- **The port follows the Rust.** Its tests replay traces from `chimera dump`; a Rust change to
+  the human voice is ported, and its fixtures regenerated from the new Rust, before the port
+  claims parity again.
 
 ## Working here
 
 - Do what was asked, the simplest way. Side work nobody asked for (experiments, tooling, paid
   runs) is a proposal with its cost. If the work grows well past the estimate, stop and say so.
-- Weigh every feature against README → Vision & scope; anything outside it is a proposal with
-  its cost, not work to do.
+- Weigh every feature against README → Vision & scope, plus this fork's goal above; anything
+  outside both is a proposal with its cost, not work to do.
+- GPU runs go on Runpod (the Runpod plugin's tools). Quote the hourly price before creating a
+  pod, stop it when it sits idle, and end by listing what you created and what still bills.
 - Before repeating or reversing earlier work, read its history (`git log -- <path>`, `git log -S`).
 - Commit small. The subject names what changed and the trap, in searchable words; the body gives
   the why, what you ruled out, what you ran (with numbers) and what you didn't test.
@@ -21,7 +40,9 @@ and the CLI) under a React UI. See the README.
 ## Map
 
 - `crates/chimera/`: the engine (no I/O). `crates/chimera-wasm/`: the browser's C ABI.
-  `crates/chimera-cli/`: `chimera render | compare csd | compare tsp | diagnose | calibrate`.
+  `crates/chimera-cli/`: `chimera render | compare csd | compare tsp | diagnose | calibrate`, and
+  on this fork `dump | dump-geometry` (the port's reference traces) and `chunked | irola | rates`
+  (experiments on rendering the voice in parallel).
   `crates/chimera-plugin/`: CLAP, VST3 and AU (`docs/plugin.md`).
 - `src/wasm/`: the UI's facade over the engine. `src/worklet/`: the AudioWorklet. `src/ui/`: React
   and the canvas renderers. `src/song/`: Sing's tunes, fitting words to them, clip recording.
@@ -30,6 +51,8 @@ and the CLI) under a React UI. See the README.
   (`src/rig/body.rig.bin`: generated, never edited).
 - `tests/`: bun tests on the wasm build. `tools/`: e2e, layout lint, spectrogram, speech judges
   (`asr/` Whisper, `tsp/` the real speakers' data).
+- `python/`: the Torch port (`chimera_torch`), a uv project: run Python through `uv run`, never
+  plain `pip`. `python/artifacts/` (gitignored) holds full-length reference traces.
 - `docs/`: architecture, the engine contract (`rust-engine.md`), the UI look, the singer and
   speech judges, the hill-climb rules, and how a language plugs in (`language-front-ends.md`).
 
@@ -70,6 +93,7 @@ and the CLI) under a React UI. See the README.
 |---|---|
 | anything | `bun run test` and `bun run typecheck` |
 | `crates/chimera/` sound | re-bless goldens (above); `cargo run --release -q -p chimera --example bench` against the previous commit |
+| `python/`, or the human voice's Rust | `cd python && uv run pytest tests` (~3 min on a Mac CPU) |
 | `crates/chimera-wasm/`, `src/wasm/`, `src/worklet/`, `src/main.tsx` | `bun run build && bun run preview`, then `bun tools/e2e.ts` |
 | `src/ui/`, `src/show/`, CSS | `bun run lint:layout` |
 | `src/rig/`, `src/ui/render/anatomy3d.ts`, `beams3d.ts` | `bun test tests/rig.test.ts`; look at `/rig.html` in `bun run dev` |
