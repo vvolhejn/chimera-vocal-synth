@@ -86,11 +86,34 @@ Rust experiment `chimera chunked`, branch `experiment/chunked-ola`, did).
      extreme poses.
    - **MPS** works eager in float32 but is launch-bound: ~760 s per audio second, flat in batch
      size (≈3 s per item-second at B=256). `compile=True` fails there: Inductor fuses more than
-     Metal's 31 buffer arguments into one kernel. Not tried: CUDA (the realistic target; expect
-     launch-bound eager like MPS, so compile + chunking matter most there).
-5. **Next**: a CUDA run (compile, chunked, float32, gradients), then wiring into `model.py` /
-   training (out of this plan's scope until asked). The noise-rate normalisation (√(96 kHz/fs))
-   stays as it is.
+     Metal's 31 buffer arguments into one kernel.
+5. ~~CUDA run~~: done, 2026-12-12, RTX 4090 (Runpod Secure Cloud, AMD EPYC Rome host, torch
+   2.8.0+cu128), float32 unless noted, `scripts/bench.py`. s/s = wall seconds per audio second
+   of the batch; s/item-s = per item.
+   - **Correct on CUDA**: the 200 ms Peter fixture with the Rust's noise, against the Rust:
+     float64 152.6 dB SNR / 5.0e-8 relative (same as CPU), float32 70.1 dB / 1.6e-4. Both take
+     ~128 s for 200 ms: launch-bound (one CPU thread at 100 %, GPU at 13 %), dtype is free.
+   - **Forward, sequential, 50 ms**: eager 641 s/s at B=1, 689 at B=256 (2.7 s/item-s);
+     `compile=True` 360 at B=1, 422 at B=256 (1.65 s/item-s), 4 graphs, no breaks. Batch is
+     nearly free. At 200 ms, B=64 compiled: 188 s/s (2.9 s/item-s).
+   - **Chunked is the big win**: 50 ms chunks, B=64, 200 ms, compiled: 41.8 s/s, **0.65
+     s/item-s**, 2.9 GB. (A first run showed no gain: the 2-frame warmup compiled only the
+     one-chunk batch, so the timed run compiled B x chunks; bench.py now warms chunked runs at
+     full length.)
+   - **Backward**: eager B=1, 50 ms: 2262 s/s, ~3.5x the forward, and **~12 GB per item-second
+     of audio** (0.59 GB for 50 ms): B=256 x 50 ms ran out of the 24 GB. compile=True with grad
+     timed the same as eager (2310 s/s) and its counters show 0 graphs after the no-grad
+     configurations in the same process, though a fresh process on the Mac compiles 3 graphs
+     with grad: likely a fallback to eager after recompiles, not checked.
+   - **CUDA graphs** (`CHIMERA_COMPILE_MODE=reduce-overhead`) fail: "accessing tensor output of
+     CUDAGraphs that has been overwritten". Marking each sample a step and cloning its outputs
+     is not enough: the network's state carried between samples is also a graph output. Needs
+     that state passed in and out explicitly.
+   - Not run: float64 speed, chunked backward, the test suite on CUDA (the tests pin CPU).
+6. **Next**, for training: the backward pass's memory decides the shape. 12 GB per item-second
+   means short windows (chunks of ~50-80 ms) with gradient checkpointing per block, and compile
+   with grad needs a look (fresh process per grad mode, or `torch._dynamo.config` limits). Then
+   wiring into a trainer. The noise-rate normalisation (√(96 kHz/fs)) stays as it is.
 
 ## Not ported (on purpose, for now)
 
