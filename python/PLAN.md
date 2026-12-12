@@ -8,10 +8,12 @@ Rust experiment `chimera chunked`, branch `experiment/chunked-ola`, did).
 
 ## Where things are
 
-- **This branch** (`chimera-synth` in samuel, worktree `/Users/vaclav/prog/samuel-chimera`):
-  `src/samuel/chimera/`, tests in `tests/test_chimera.py` (14 tests, ~160 s).
-- **Rust reference tools**: vvolhejn/chimera-vocal-synth branch `experiment/torch-port-dump`
-  (worktree `/Users/vaclav/prog/chimera-torch-dump`, built with `cargo build --release -p chimera-cli`):
+- **The port**: `python/` in vvolhejn/chimera-vocal-synth, branch `torch-port` (upstream `main`
+  plus the Rust dump tools and this port). Package `chimera_torch` in `python/src/`, tests in
+  `python/tests/test_chimera.py` (14 tests, ~160 s on a Mac CPU). Written on samuel's
+  `chimera-synth` branch (vvolhejn/samuel) and moved here with its history; until the move it was
+  `samuel.chimera`.
+- **Rust reference tools**: in the same branch (`cargo build --release -p chimera-cli`):
   - `chimera dump <out.json> <fs_out> <oversample> "Text."`: a full trace of an utterance. Per
     control block: network targets, noise sources, glottis params, lung pressure, articulators,
     resampled tract. Per internal sample: glottal area, network output, glottal flow; plus the final
@@ -19,10 +21,13 @@ Rust experiment `chimera chunked`, branch `experiment/chunked-ola`, did).
   - `chimera dump-geometry <trace.json> <out.json> [every_nth] [jitter_copies]`: the geometry
     alone for each articulation in a trace, plus jittered copies (`CHIMERA_GEO_JITTER`, a fraction
     of each articulator's range, default 0.1).
-  - Large references live in `artifacts/chimera_ref/` (gitignored): `peter.json`,
+  - Large references live in `python/artifacts/chimera_ref/` (gitignored): `peter.json`,
     `peter_nonoise.json`, `peter_geometry.json`, `peter_geometry_wild.json`. Regenerate with the
     commands above ("Peter picked.", 44100, 2).
-- Run tests with the main checkout's venv: `PYTHONPATH=src /Users/vaclav/prog/samuel/.venv/bin/python -m pytest tests/test_chimera.py`.
+  - The fixtures in `python/tests/fixtures/` and those references come from the Rust *before*
+    the rebase onto upstream `main` (2026-12-12), so they still have the junction skip that
+    #143 removed (see Next steps, 5).
+- Run tests: `cd python && uv run pytest tests`.
 
 ## Done, and exact against Rust
 

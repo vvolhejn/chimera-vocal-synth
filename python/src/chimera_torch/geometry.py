@@ -22,7 +22,7 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from samuel.chimera.airway import BODY_MALE, Body
+from chimera_torch.airway import BODY_MALE, Body
 
 DEG = math.pi / 180.0
 ARTIC_NAMES = [

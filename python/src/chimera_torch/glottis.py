@@ -14,8 +14,8 @@ import numpy as np
 import torch
 from torch import Tensor
 
-from samuel.chimera import rng
-from samuel.chimera.network import CM_H2O
+from chimera_torch import rng
+from chimera_torch.network import CM_H2O
 
 GLOTTIS_SEED = 777
 DRIFT_SEED = 4242

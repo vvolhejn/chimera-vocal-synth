@@ -14,10 +14,10 @@ import numpy as np
 import pytest
 import torch
 
-from samuel.chimera import rng
-from samuel.chimera.airway import build_airway
-from samuel.chimera.network import Topology
-from samuel.chimera.voice import from_trace, render
+from chimera_torch import rng
+from chimera_torch.airway import build_airway
+from chimera_torch.network import Topology
+from chimera_torch.voice import from_trace, render
 
 TRACE = Path(__file__).parent / "fixtures" / "chimera_peter_200ms.json.gz"
 
@@ -101,7 +101,7 @@ def test_gradients_reach_the_controls(doc):
 def test_geometry_matches_rust():
     """Articulations of "Peter picked." and copies jittered by up to 60 % of each range
     (``chimera dump-geometry`` with ``CHIMERA_GEO_JITTER=0.6``)."""
-    from samuel.chimera.geometry import VocalTract
+    from chimera_torch.geometry import VocalTract
 
     with gzip.open(
         Path(__file__).parent / "fixtures" / "chimera_geometry.json.gz", "rt"
@@ -147,8 +147,8 @@ def test_geometry_matches_rust():
 def test_replay_from_articulators_matches_rust(doc):
     """The same 200 ms driven by the trace's articulators and source settings only: this port's
     geometry, slew limits, tube targets, noise placement and glottis mapping make every block."""
-    from samuel.chimera.control import replay_articulated
-    from samuel.chimera.glottis import PARAM_FIELDS
+    from chimera_torch.control import replay_articulated
+    from chimera_torch.glottis import PARAM_FIELDS
 
     rec = []
     with torch.no_grad():
@@ -199,8 +199,8 @@ def test_replay_from_articulators_matches_rust(doc):
 
 def _trace_blocks(doc):
     """The trace's per-block articulators and source settings as ``synth`` parameters."""
-    from samuel.chimera.control import DEFAULT_SOURCE
-    from samuel.chimera.network import CM_H2O
+    from chimera_torch.control import DEFAULT_SOURCE
+    from chimera_torch.network import CM_H2O
 
     rows = []
     for c in doc["ctrl"]:
@@ -224,8 +224,8 @@ def _trace_blocks(doc):
 def test_synth_renders_the_trace_as_rust(doc):
     """``synth``'s renderer (constants built without a trace), started from the Rust's neutral pose
     with the Rust's noise, reproduces the trace."""
-    from samuel.chimera.geometry import NEUTRAL_START
-    from samuel.chimera.synth import Voice, render_blocks
+    from chimera_torch.geometry import NEUTRAL_START
+    from chimera_torch.synth import Voice, render_blocks
 
     voice = Voice.build()
     _, k, _, _ = from_trace(doc)
@@ -249,7 +249,7 @@ def test_synth_renders_the_trace_as_rust(doc):
 
 
 def test_synth_params_ramp_between_frames():
-    from samuel.chimera.synth import params_at_blocks
+    from chimera_torch.synth import params_at_blocks
 
     p = torch.tensor([[[0.0], [1.0], [3.0]]])  # 3 frames, 256 samples each
     got = params_at_blocks(p, 256, 3 * 256)[0, :, 0]
@@ -260,7 +260,7 @@ def test_synth_params_ramp_between_frames():
 def test_synth_api():
     """``chimera(params)``: shape, dtype, a voiced schwa, noise seeded per call and per item
     (the draws depend on the batch size: item 0 of a batch of 1 sounds different)."""
-    from samuel.chimera.synth import N_PARAMS, chimera, default_params
+    from chimera_torch.synth import N_PARAMS, chimera, default_params
 
     p = default_params(2, 4)  # 40 ms at 100 Hz
     assert p.shape == (2, 4, N_PARAMS)
@@ -278,7 +278,7 @@ def test_synth_gradients_through_a_lip_closure():
     """The lips seal (the last oral node's area reaches exactly 0): every trainable parameter but
     the shut velum gets a finite, nonzero gradient. ``sqrt(area)`` at a sealed node used to send
     inf·0 = NaN back to every articulator."""
-    from samuel.chimera.synth import (
+    from chimera_torch.synth import (
         DEFAULT_PARAM_SPEC,
         PARAM_NAMES,
         chimera,
@@ -299,7 +299,7 @@ def test_synth_gradients_match_finite_differences():
     """From a moving pose, per frame. (At a perfectly static pose, e.g. ``default_params``, the
     network's branch conditions sit on their switch points: the gradient is one-sided there and a
     central difference averages both sides.)"""
-    from samuel.chimera.synth import PARAM_NAMES, chimera, default_params
+    from chimera_torch.synth import PARAM_NAMES, chimera, default_params
 
     p0 = default_params(1, 3, dtype=torch.float64)
     for n, vals in {"lipAp": [0.5, 0.9, 0.7], "tbY": [6.6, 7.1, 6.9]}.items():
@@ -322,7 +322,7 @@ def test_synth_gradients_match_finite_differences():
 def test_glottis_cycle_state_matches_the_sample_loop():
     """``cycle_state_at`` (a cycle at a time) against ``Glottis.next`` (a sample at a time), with
     f0, jitter, shimmer and diplophonia changing every block."""
-    from samuel.chimera.glottis import Glottis, cycle_state_at
+    from chimera_torch.glottis import Glottis, cycle_state_at
 
     torch.manual_seed(0)
     fs, B, n = 88200.0, 2, 8820
@@ -361,7 +361,7 @@ def test_glottis_cycle_state_matches_the_sample_loop():
 def test_synth_chunked_is_close_to_sequential(doc):
     """Chunks side by side in the batch (each after 25 ms of warm-up), overlap-added, against the
     sequential render: near the floor two noise seeds set (~43 dB SNR here), gradients finite."""
-    from samuel.chimera.synth import chimera
+    from chimera_torch.synth import chimera
 
     p = _trace_blocks(doc)
     rate = 44100 / 64
@@ -377,7 +377,7 @@ def test_synth_chunked_is_close_to_sequential(doc):
 
 
 def test_synth_compiled_step_matches_eager():
-    from samuel.chimera.synth import PARAM_NAMES, chimera, default_params
+    from chimera_torch.synth import PARAM_NAMES, chimera, default_params
 
     p = default_params(1, 2, dtype=torch.float64)
     p[0, :, PARAM_NAMES.index("lipAp")] = torch.tensor([0.5, 0.9])

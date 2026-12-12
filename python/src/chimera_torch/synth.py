@@ -30,21 +30,21 @@ import math
 import torch
 from torch import Tensor
 
-from samuel.chimera.airway import HumanAirway, build_airway
-from samuel.chimera.control import (
+from chimera_torch.airway import HumanAirway, build_airway
+from chimera_torch.control import (
     AirwayControl,
     Source,
     glottis_params,
     lung_pressure,
 )
-from samuel.chimera.geometry import (
+from chimera_torch.geometry import (
     ARTIC_NAMES,
     ARTIC_RANGES,
     NEUTRAL,
     Geometry,
     VocalTract,
 )
-from samuel.chimera.voice import VoiceConstants, render
+from chimera_torch.voice import VoiceConstants, render
 
 SAMPLE_RATE = 44100
 OVERSAMPLE = 2
@@ -309,7 +309,7 @@ def render_chunked(
     crossfades and with the sequential render. Lengths in output samples, multiples of ``BLOCK``
     (``crossfade`` of ``2·BLOCK``); ``chunk ≥ warmup + crossfade/2``.
     """
-    from samuel.chimera.glottis import cycle_state_at, pitch_factors
+    from chimera_torch.glottis import cycle_state_at, pitch_factors
 
     air, k = voice.air, voice.k
     m, ce = k.oversample, k.ctrl_every

@@ -19,9 +19,9 @@ import torch.nn.functional as F
 import torchaudio.functional as AF
 from torch import Tensor
 
-from samuel.chimera import rng
-from samuel.chimera.glottis import PARAM_FIELDS, Glottis, pitch_factors
-from samuel.chimera.network import Network, Topology
+from chimera_torch import rng
+from chimera_torch.glottis import PARAM_FIELDS, Glottis, pitch_factors
+from chimera_torch.network import Network, Topology
 
 NETWORK_SEED = 12345
 MAX_NOISE = 3

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 
 import torch
 
-from samuel.chimera.network import (
+from chimera_torch.network import (
     C_SOUND,
     CM_H2O,
     KIND_PORT,

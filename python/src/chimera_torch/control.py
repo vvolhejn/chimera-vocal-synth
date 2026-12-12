@@ -19,10 +19,10 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from samuel.chimera.airway import HumanAirway
-from samuel.chimera.geometry import Geometry, smoothstep
-from samuel.chimera.network import CM_H2O
-from samuel.chimera.voice import MAX_NOISE, Block
+from chimera_torch.airway import HumanAirway
+from chimera_torch.geometry import Geometry, smoothstep
+from chimera_torch.network import CM_H2O
+from chimera_torch.voice import MAX_NOISE, Block
 
 TEETH_STROUHAL = 1.0
 JET_SPREAD = 0.17
@@ -420,9 +420,9 @@ def replay_articulated(
     ``record`` collects each block's inputs, to compare with the trace's."""
     import dataclasses
 
-    from samuel.chimera.airway import build_airway
-    from samuel.chimera.geometry import NEUTRAL_START, VocalTract
-    from samuel.chimera.voice import from_trace, render
+    from chimera_torch.airway import build_airway
+    from chimera_torch.geometry import NEUTRAL_START, VocalTract
+    from chimera_torch.voice import from_trace, render
 
     topo, k, init_ref, _ = from_trace(doc, dtype=dtype, device=device)
     air = dataclasses.replace(build_airway(k.fs, dtype=dtype, device=device), topo=topo)
