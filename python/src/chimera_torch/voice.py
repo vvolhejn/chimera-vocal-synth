@@ -10,6 +10,7 @@ The output limiter is left out (it is off in the trace too).
 from __future__ import annotations
 
 import functools
+import os
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -244,7 +245,10 @@ def _sample(
 
 @functools.cache
 def _sample_compiled():
-    return torch.compile(_sample, dynamic=False)
+    # CHIMERA_COMPILE_MODE picks torch.compile's mode (e.g. reduce-overhead: CUDA graphs)
+    return torch.compile(
+        _sample, dynamic=False, mode=os.environ.get("CHIMERA_COMPILE_MODE") or None
+    )
 
 
 def decimate(y: Tensor, h: Tensor, m: int) -> Tensor:
